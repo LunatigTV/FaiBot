@@ -18,7 +18,7 @@ dependencies {
     implementation("net.dv8tion:JDA:6.7.0") {
         exclude(module = "opus-java")
     }
-    implementation("ch.qos.logback:logback-classic:1.6.7")
+    implementation("ch.qos.logback:logback-classic:1.6.8")
     implementation("org.slf4j:slf4j-api:2.0.20")
     implementation("org.mariadb.jdbc:mariadb-java-client:4.0.0")
     implementation("io.github.cdimascio:dotenv-java:3.2.0")
