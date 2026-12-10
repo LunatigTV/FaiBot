@@ -5,9 +5,6 @@ plugins {
     id ("io.freefair.lombok") version "9.0.0"
 }
 
-group = "de.lunatig"
-version = "4.3.1"
-
 repositories {
     mavenCentral()
     maven("https://jitpack.io")

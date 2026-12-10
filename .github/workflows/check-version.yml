@@ -1,0 +1,11 @@
+name: Verify Version Bump
+
+on:
+  pull_request:
+    branches:
+      - main
+    types: [opened, synchronize, reopened]
+
+jobs:
+  verify-version:
+    uses:  LunatigTV/workflows/.github/workflows/check-version.yml@main
