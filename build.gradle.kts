@@ -12,7 +12,7 @@ repositories {
 
 dependencies {
     implementation("com.github.twitch4j:twitch4j:1.27.0")
-    implementation("net.dv8tion:JDA:6.7.0") {
+    implementation("net.dv8tion:JDA:6.8.0") {
         exclude(module = "opus-java")
     }
     implementation("ch.qos.logback:logback-classic:1.6.8")
