@@ -49,7 +49,12 @@ dependencies {
 val generatedLocalizationDir = layout.buildDirectory.dir("generated/sources/localization/java")
 val generatedVersionDir = layout.buildDirectory.dir("generated/sources/version/java")
 
-val localizationYamlPath: String = rootProject.file("../k8s-deployments/apps/faibot/i18n/de_DE.yml").absolutePath
+val localizationYamlPath: String =
+    providers.gradleProperty("localizationYamlPath")
+        .orElse(providers.environmentVariable("LOCALIZATION_YAML_PATH"))
+        .orElse(rootProject.file("../k8s-deployments/apps/faibot/i18n/de_DE.yml").absolutePath)
+        .get()
+
 val targetPackage = "de.lunatig.faibot.localization.keys"
 
 val generateLocalizationClasses by tasks.registering(Exec::class) {
