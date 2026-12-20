@@ -26,7 +26,7 @@ COPY src src
 ARG APP_VERSION=0.0.0-dev
 ARG GIT_SHA=unknown
 
-RUN ./gradlew --no-daemon shadowJar \
+RUN ./gradlew --no-daemon --stacktrace shadowJar \
     -PappVersion="${APP_VERSION}" \
     -PgitSha="${GIT_SHA}"
 
