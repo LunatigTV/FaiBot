@@ -86,6 +86,8 @@ jobs:
     with:
       project_name: faibot
       push_latest: true
+    secrets:
+      DEPLOYMENT_REPO_PAT: ${{ secrets.DEPLOYMENT_REPO_PAT }}
   
   deploy:
     needs: [prepare, publish]
