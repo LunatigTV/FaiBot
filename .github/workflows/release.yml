@@ -1,0 +1,98 @@
+name: FaiBot Release Deploy
+
+permissions:
+  contents: read
+  packages: write
+
+on:
+  push:
+    tags:
+      - '[0-9]*.[0-9]*.[0-9]*'
+      - 'v[0-9]*.[0-9]*.[0-9]*'
+  workflow_dispatch:
+    inputs:
+      tag_to_deploy:
+        description: "Existing ghcr.io tag to deploy to k8s (e.g. 4.4.0 or 4.3.2-1a7c543)"
+        type: string
+        required: true
+
+jobs:
+  prepare:
+    runs-on: ubuntu-24.04-arm
+    outputs:
+      needs_build: ${{ steps.plan.outputs.needs_build }}
+      deploy_tag: ${{ steps.plan.outputs.deploy_tag }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      
+      - name: Plan Tag Promotion or Manual Deploy
+        id: plan
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+          MANUAL_TAG: ${{ inputs.tag_to_deploy }}
+        run: |
+          IMAGE="ghcr.io/lunatigtv/faibot"
+          
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            DEPLOY_TAG="${MANUAL_TAG#v}"
+            if [ -z "$DEPLOY_TAG" ]; then
+              echo "tag_to_deploy is required" >&2
+              exit 1
+            fi
+            echo "deploy_tag=${DEPLOY_TAG}" >> "$GITHUB_OUTPUT"
+            echo "needs_build=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          
+          RELEASE_TAG="${REF_NAME#v}"
+          SHA_SHORT=$(git rev-parse --short=7 HEAD)
+          LAST_TAG=$(git describe --tags --abbrev=0 HEAD^ 2>/dev/null || true)
+          LAST_TAG="${LAST_TAG#v}"
+          
+          CANDIDATES=("${SHA_SHORT}")
+          if [ -n "$LAST_TAG" ]; then
+            CANDIDATES=("${LAST_TAG}-${SHA_SHORT}" "${SHA_SHORT}")
+          fi
+          
+          FOUND_TAG=""
+          for t in "${CANDIDATES[@]}"; do
+            if docker manifest inspect "${IMAGE}:${t}" >/dev/null 2>&1; then
+              FOUND_TAG="$t"
+              break
+            fi
+          done
+          
+          echo "deploy_tag=${RELEASE_TAG}" >> "$GITHUB_OUTPUT"
+          
+          if [ -n "$FOUND_TAG" ]; then
+            echo "${GITHUB_TOKEN}" | docker login ghcr.io -u "${GITHUB_ACTOR}" --password-stdin
+            docker buildx imagetools create \
+              --tag "${IMAGE}:${RELEASE_TAG}" \
+              --tag "${IMAGE}:latest" \
+              "${IMAGE}:${FOUND_TAG}"
+            echo "needs_build=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "needs_build=true" >> "$GITHUB_OUTPUT"
+          fi
+  
+  publish:
+    needs: prepare
+    if: needs.prepare.outputs.needs_build == 'true'
+    uses: LunatigTV/workflows/.github/workflows/publish-image.yml@main
+    with:
+      project_name: faibot
+      push_latest: true
+  
+  deploy:
+    needs: [prepare, publish]
+    if: always() && needs.prepare.result == 'success' && (needs.publish.result == 'success' || needs.publish.result == 'skipped')
+    uses: LunatigTV/workflows/.github/workflows/deploy-k8s.yml@main
+    with:
+      project_name: faibot
+      image_tag: ${{ needs.prepare.outputs.deploy_tag }}
+    secrets:
+      DEPLOYMENT_REPO_PAT: ${{ secrets.DEPLOYMENT_REPO_PAT }}
