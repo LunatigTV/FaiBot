@@ -33,6 +33,8 @@ jobs:
     with:
       project_name: faibot
       push_latest: ${{ github.event_name == 'push' || inputs.action == 'build-and-deploy' }}
+    secrets:
+      DEPLOYMENT_REPO_PAT: ${{ secrets.DEPLOYMENT_REPO_PAT }}
   
   resolve-deploy:
     needs: publish
