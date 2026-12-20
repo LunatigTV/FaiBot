@@ -2,13 +2,31 @@ plugins {
     id("java")
     id("com.gradleup.shadow") version "9.6.1"
     id("idea")
-    id ("io.freefair.lombok") version "9.0.0"
+    id("io.freefair.lombok") version "9.0.0"
 }
 
 repositories {
     mavenCentral()
     maven("https://jitpack.io")
 }
+
+val resolvedVersion: String by lazy {
+    providers.gradleProperty("appVersion").orNull
+        ?.removePrefix("v")
+        ?: runCatching {
+            val proc = ProcessBuilder("git", "describe", "--tags", "--always", "--dirty=-dirty")
+                .directory(rootDir)
+                .redirectErrorStream(true)
+                .start()
+            val out = proc.inputStream.bufferedReader().readText().trim()
+            if (proc.waitFor() == 0 && out.isNotEmpty()) out.removePrefix("v") else "0.0.0-dev"
+        }.getOrDefault("0.0.0-dev")
+}
+
+val gitSha: String = providers.gradleProperty("gitSha").orElse("unknown").get()
+
+group = "de.lunatig"
+version = resolvedVersion
 
 dependencies {
     implementation("com.github.twitch4j:twitch4j:1.27.0")
@@ -29,9 +47,9 @@ dependencies {
 }
 
 val generatedLocalizationDir = layout.buildDirectory.dir("generated/sources/localization/java")
+val generatedVersionDir = layout.buildDirectory.dir("generated/sources/version/java")
 
 val localizationYamlPath: String = rootProject.file("../k8s-deployments/apps/faibot/i18n/de_DE.yml").absolutePath
-
 val targetPackage = "de.lunatig.faibot.localization.keys"
 
 val generateLocalizationClasses by tasks.registering(Exec::class) {
@@ -52,24 +70,57 @@ val generateLocalizationClasses by tasks.registering(Exec::class) {
     )
 }
 
+val generateBuildInfo by tasks.registering {
+    group = "build setup"
+    description = "Generates BuildInfo class with resolved version and git commit SHA"
+
+    val outputDir = generatedVersionDir.get().asFile
+    val versionStr = project.version.toString()
+    inputs.property("version", versionStr)
+    inputs.property("gitSha", gitSha)
+    outputs.dir(outputDir)
+
+    doLast {
+        val pkgDir = outputDir.resolve("de/lunatig/faibot")
+        pkgDir.mkdirs()
+        pkgDir.resolve("BuildInfo.java").writeText(
+            """
+            package de.lunatig.faibot;
+
+            public final class BuildInfo {
+                public static final String VERSION = "$versionStr";
+                public static final String GIT_SHA = "$gitSha";
+                private BuildInfo() {}
+            }
+            """.trimIndent()
+        )
+    }
+}
+
 sourceSets {
     main {
         java {
             srcDir(generatedLocalizationDir)
+            srcDir(generatedVersionDir)
         }
     }
 }
 
 tasks.withType<JavaCompile> {
     options.encoding = "UTF-8"
-    dependsOn(generateLocalizationClasses)
+    dependsOn(generateLocalizationClasses, generateBuildInfo)
 }
 
 tasks {
     shadowJar {
         archiveClassifier.set("")
         manifest {
-            attributes["Main-Class"] = "de.lunatig.faibot.FaiBot"
+            attributes(
+                "Main-Class" to "de.lunatig.faibot.FaiBot",
+                "Implementation-Title" to project.name,
+                "Implementation-Version" to project.version.toString(),
+                "Git-Commit" to gitSha
+            )
         }
     }
 }
