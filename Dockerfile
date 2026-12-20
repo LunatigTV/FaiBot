@@ -1,8 +1,9 @@
 # ---- Build Stage ----
 FROM gradle:9.9.1-jdk21-alpine AS build
 
-# Install Python and PyYAML
-RUN apk add --no-cache python3 py3-yaml
+# Install Python and PyYAML (and symlink python3 -> python if your Gradle Exec calls "python")
+RUN apk add --no-cache python3 py3-yaml \
+    && ln -sf /usr/bin/python3 /usr/local/bin/python
 
 WORKDIR /app
 
@@ -22,11 +23,12 @@ COPY scripts scripts
 # Copy source code
 COPY src src
 
-# Copy the checked-out k8s-deployments folder into the container
-COPY k8s-deployments /k8s-deployments
+ARG APP_VERSION=0.0.0-dev
+ARG GIT_SHA=unknown
 
-ENV LOCALIZATION_YAML_PATH=/k8s-deployments/apps/faibot/i18n/de_DE.yml
-RUN ./gradlew --no-daemon shadowJar
+RUN ./gradlew --no-daemon shadowJar \
+    -PappVersion="${APP_VERSION}" \
+    -PgitSha="${GIT_SHA}"
 
 # ---- Runtime Stage ----
 FROM eclipse-temurin:21-jre-alpine
