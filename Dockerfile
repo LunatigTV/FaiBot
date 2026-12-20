@@ -23,10 +23,14 @@ COPY scripts scripts
 # Copy source code
 COPY src src
 
+# Copy only the localization YAML needed at build time (no full k8s repo / no secrets)
+COPY .k8s-i18n/de_DE.yml /localization/de_DE.yml
+
 ARG APP_VERSION=0.0.0-dev
 ARG GIT_SHA=unknown
+ENV LOCALIZATION_YAML_PATH=/localization/de_DE.yml
 
-RUN ./gradlew --no-daemon --stacktrace shadowJar \
+RUN ./gradlew --no-daemon shadowJar \
     -PappVersion="${APP_VERSION}" \
     -PgitSha="${GIT_SHA}"
 
