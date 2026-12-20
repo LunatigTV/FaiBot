@@ -27,7 +27,14 @@ jobs:
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
       - name: Plan Tag Promotion or Manual Deploy
         id: plan
         env:
@@ -36,7 +43,7 @@ jobs:
           MANUAL_TAG: ${{ inputs.tag_to_deploy }}
         run: |
           IMAGE="ghcr.io/lunatigtv/faibot"
-          
+
           if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
             DEPLOY_TAG="${MANUAL_TAG#v}"
             if [ -z "$DEPLOY_TAG" ]; then
@@ -47,17 +54,17 @@ jobs:
             echo "needs_build=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          
+
           RELEASE_TAG="${REF_NAME#v}"
           SHA_SHORT=$(git rev-parse --short=7 HEAD)
           LAST_TAG=$(git describe --tags --abbrev=0 HEAD^ 2>/dev/null || true)
           LAST_TAG="${LAST_TAG#v}"
-          
+
           CANDIDATES=("${SHA_SHORT}")
           if [ -n "$LAST_TAG" ]; then
             CANDIDATES=("${LAST_TAG}-${SHA_SHORT}" "${SHA_SHORT}")
           fi
-          
+
           FOUND_TAG=""
           for t in "${CANDIDATES[@]}"; do
             if docker manifest inspect "${IMAGE}:${t}" >/dev/null 2>&1; then
@@ -65,11 +72,10 @@ jobs:
               break
             fi
           done
-          
+
           echo "deploy_tag=${RELEASE_TAG}" >> "$GITHUB_OUTPUT"
-          
+
           if [ -n "$FOUND_TAG" ]; then
-            echo "${GITHUB_TOKEN}" | docker login ghcr.io -u "${GITHUB_ACTOR}" --password-stdin
             docker buildx imagetools create \
               --tag "${IMAGE}:${RELEASE_TAG}" \
               --tag "${IMAGE}:latest" \
@@ -78,7 +84,7 @@ jobs:
           else
             echo "needs_build=true" >> "$GITHUB_OUTPUT"
           fi
-  
+
   publish:
     needs: prepare
     if: needs.prepare.outputs.needs_build == 'true'
@@ -88,7 +94,7 @@ jobs:
       push_latest: true
     secrets:
       DEPLOYMENT_REPO_PAT: ${{ secrets.DEPLOYMENT_REPO_PAT }}
-  
+
   deploy:
     needs: [prepare, publish]
     if: always() && needs.prepare.result == 'success' && (needs.publish.result == 'success' || needs.publish.result == 'skipped')
