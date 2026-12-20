@@ -1,0 +1,16 @@
+name: PR Build Check
+
+permissions:
+  contents: read
+
+on:
+  pull_request:
+    branches: [main]
+
+jobs:
+  build-check:
+    uses: LunatigTV/workflows/.github/workflows/check-build.yml@main
+    with:
+      project_name: faibot
+    secrets:
+      DEPLOYMENT_REPO_PAT: ${{ secrets.DEPLOYMENT_REPO_PAT }}
