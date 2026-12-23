@@ -44,6 +44,10 @@ dependencies {
     implementation("com.j256.ormlite:ormlite-core:6.1")
     implementation("com.j256.ormlite:ormlite-jdbc:6.1")
     implementation("com.github.ben-manes.caffeine:caffeine:3.3.1")
+
+    testImplementation("org.junit.jupiter:junit-jupiter:5.12.2")
+    testImplementation("org.mockito:mockito-core:5.17.0")
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher:1.12.2")
 }
 
 val generatedLocalizationDir = layout.buildDirectory.dir("generated/sources/localization/java")
@@ -57,7 +61,7 @@ val localizationYamlPath: String =
 
 val targetPackage = "de.lunatig.faibot.localization.keys"
 
-val generateLocalizationClasses by tasks.registering(Exec::class) {
+val generateLocalizationClasses = tasks.register<Exec>("generateLocalizationClasses") {
     group = "build setup"
     description = "Generates Java localization classes from external YAML"
 
@@ -75,7 +79,7 @@ val generateLocalizationClasses by tasks.registering(Exec::class) {
     )
 }
 
-val generateBuildInfo by tasks.registering {
+val generateBuildInfo = tasks.register("generateBuildInfo") {
     group = "build setup"
     description = "Generates BuildInfo class with resolved version and git commit SHA"
 
