@@ -8,6 +8,11 @@ on:
     branches: [main]
 
 jobs:
+  unit-tests:
+    uses: LunatigTV/workflows/.github/workflows/unit-tests.yml@main
+    secrets:
+      DEPLOYMENT_REPO_PAT: ${{ secrets.DEPLOYMENT_REPO_PAT }}
+  
   build-check:
     uses: LunatigTV/workflows/.github/workflows/check-build.yml@main
     with:
