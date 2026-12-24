@@ -45,7 +45,7 @@ dependencies {
     implementation("com.j256.ormlite:ormlite-jdbc:6.1")
     implementation("com.github.ben-manes.caffeine:caffeine:3.3.1")
 
-    testImplementation("org.junit.jupiter:junit-jupiter:5.12.2")
+    testImplementation("org.junit.jupiter:junit-jupiter:6.1.3")
     testImplementation("org.mockito:mockito-core:5.17.0")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher:1.12.2")
 }
