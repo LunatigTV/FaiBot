@@ -154,15 +154,9 @@ public class NixosCmd implements ICommand, IButtonHandler, IModalHandler {
         List<String> formattedTopList = new ArrayList<>();
         List<PlacementService.ParsedPlacement> placementsToSave = new ArrayList<>();
 
-        Matcher matcher = Pattern.compile("#(\\d+)\\s+(.+?)\\s*\\(([\\d.]+)\\)").matcher(rawTop10);
-
-        while (matcher.find()) {
-            int rank = Integer.parseInt(matcher.group(1));
-            String username = matcher.group(2).trim();
-            long points = Long.parseLong(matcher.group(3).replace(".", ""));
-
-            formattedTopList.add(String.format("**%02d\\. **%s (%d)", rank, username, points));
-            placementsToSave.add(new PlacementService.ParsedPlacement(rank, username));
+        for (NixosTopListParser.Entry entry : NixosTopListParser.parse(rawTop10)) {
+            formattedTopList.add(String.format("**%02d\\. **%s (%d)", entry.rank(), entry.username(), entry.points()));
+            placementsToSave.add(new PlacementService.ParsedPlacement(entry.rank(), entry.username()));
         }
 
         try {
